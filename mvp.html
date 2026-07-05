@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Counter — Pharmacy Billing MVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F5EF;
+    --ink:#16302C;
+    --ink-soft:#4B615C;
+    --primary:#146356;
+    --primary-dark:#0C4038;
+    --primary-tint:#E4EFEA;
+    --accent:#D98F3B;
+    --accent-tint:#FBECD8;
+    --danger:#B23A3A;
+    --danger-tint:#F6E3E1;
+    --warn:#C98A2C;
+    --warn-tint:#FBEFD9;
+    --safe:#3E7C59;
+    --safe-tint:#E6F0E9;
+    --card:#FFFFFF;
+    --border:#E4DFD1;
+    --shadow: 0 1px 2px rgba(22,48,44,0.06), 0 4px 16px rgba(22,48,44,0.05);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;font-size:14px;}
+  h1,h2,h3,.display{font-family:'Sora',sans-serif;}
+  .app{display:flex;min-height:100vh;}
+
+  /* Sidebar */
+  .sidebar{width:200px;background:var(--primary-dark);color:#EFF7F4;padding:20px 14px;flex-shrink:0;display:flex;flex-direction:column;gap:4px;}
+  .brand{display:flex;align-items:center;gap:8px;padding:4px 8px 20px 8px;}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Sora';font-weight:800;color:#2B1B05;font-size:15px;}
+  .brand-name{font-family:'Sora';font-weight:700;font-size:16px;letter-spacing:0.2px;}
+  .brand-sub{font-size:10.5px;color:#9FC3B7;margin-top:-2px;}
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:#CFE6DD;background:transparent;border:none;font-family:'Inter';font-size:13.5px;font-weight:600;cursor:pointer;text-align:left;width:100%;}
+  .nav-btn:hover{background:#12463C;}
+  .nav-btn.active{background:var(--accent);color:#2B1B05;}
+  .nav-ico{width:18px;text-align:center;}
+  .sidebar-foot{margin-top:auto;font-size:10.5px;color:#7FA598;padding:8px;line-height:1.5;}
+
+  /* Main */
+  .main{flex:1;min-width:0;padding:22px 28px 40px 28px;}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;}
+  .topbar h1{font-size:20px;margin:0 0 3px 0;color:var(--primary-dark);}
+  .topbar .sub{color:var(--ink-soft);font-size:12.5px;}
+  .today{font-size:12.5px;color:var(--ink-soft);text-align:right;}
+  .today b{color:var(--ink);display:block;font-size:13.5px;}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* Cards / grid */
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);}
+  .stat-card .label{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.4px;font-weight:600;}
+  .stat-card .value{font-family:'Sora';font-size:22px;font-weight:700;margin-top:4px;color:var(--primary-dark);}
+  .stat-card .value.accent{color:var(--accent);}
+  .stat-card .value.danger{color:var(--danger);}
+
+  .grid-2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start;}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:18px;}
+  .card h2{font-size:15px;margin:0 0 12px 0;color:var(--primary-dark);}
+  .card h2 .count{color:var(--ink-soft);font-family:'Inter';font-weight:500;font-size:12px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:0.3px;color:var(--ink-soft);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--border);}
+  td{padding:8px 8px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;}
+  .muted{color:var(--ink-soft);}
+
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:0.2px;}
+  .badge.safe{background:var(--safe-tint);color:var(--safe);}
+  .badge.warn{background:var(--warn-tint);color:var(--warn);}
+  .badge.danger{background:var(--danger-tint);color:var(--danger);}
+  .badge.expired{background:var(--danger);color:#fff;}
+
+  input,select{font-family:'Inter';font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--ink);width:100%;}
+  input:focus,select:focus{outline:2px solid var(--primary);outline-offset:0;border-color:var(--primary);}
+  label{font-size:11.5px;color:var(--ink-soft);font-weight:600;display:block;margin-bottom:4px;}
+  .field{margin-bottom:10px;}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  button.btn{font-family:'Inter';font-weight:700;font-size:13px;padding:9px 16px;border-radius:9px;border:none;cursor:pointer;}
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-dark);}
+  .btn-accent{background:var(--accent);color:#2B1B05;}
+  .btn-accent:hover{background:#C67D28;}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--border);}
+  .btn-ghost:hover{background:var(--bg);}
+  .btn-danger-text{background:transparent;color:var(--danger);border:none;font-weight:700;cursor:pointer;font-size:12px;}
+  .btn-block{width:100%;}
+  .btn-row{display:flex;gap:8px;margin-top:14px;}
+
+  .empty{padding:26px 10px;text-align:center;color:var(--ink-soft);font-size:13px;}
+
+  /* Billing search */
+  .search-box{position:relative;margin-bottom:12px;}
+  .search-results{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);z-index:20;max-height:240px;overflow-y:auto;}
+  .search-item{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+  .search-item:last-child{border-bottom:none;}
+  .search-item:hover{background:var(--primary-tint);}
+  .search-item .nm{font-weight:600;font-size:13px;}
+  .search-item .mt{font-size:11px;color:var(--ink-soft);}
+
+  .qty-input{width:52px;padding:5px 6px;text-align:center;}
+  .rm-btn{background:none;border:none;color:var(--danger);cursor:pointer;font-size:15px;line-height:1;}
+
+  .summary-line{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;}
+  .summary-line.total{font-family:'Sora';font-weight:700;font-size:17px;color:var(--primary-dark);border-top:1px dashed var(--border);margin-top:6px;padding-top:10px;}
+
+  /* Receipt (signature element) */
+  .receipt{font-family:'IBM Plex Mono',monospace;background:#fff;border:1px solid var(--border);border-radius:4px;padding:16px 18px;font-size:12px;line-height:1.55;color:var(--ink);}
+  .receipt .rline{display:flex;justify-content:space-between;}
+  .receipt .dash{border-top:1px dashed #B7B0A0;margin:8px 0;}
+  .receipt .center{text-align:center;}
+  .receipt .brandline{font-weight:600;font-size:13px;}
+  .receipt .tot{font-weight:700;}
+
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(22,48,44,0.35);z-index:50;align-items:center;justify-content:center;}
+  .modal-bg.show{display:flex;}
+  .modal{background:#fff;border-radius:14px;padding:22px;width:440px;max-width:92vw;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.25);}
+  .modal h2{margin-top:0;}
+
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--primary-dark);color:#fff;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:var(--shadow);z-index:100;opacity:0;transform:translateY(8px);transition:all .25s ease;}
+  .toast.show{opacity:1;transform:translateY(0);}
+
+  .exp-row-danger{background:var(--danger-tint);}
+  .exp-row-warn{background:var(--warn-tint);}
+
+  .filter-row{display:flex;gap:8px;margin-bottom:12px;}
+  .filter-row input, .filter-row select{width:auto;flex:1;}
+
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:#D8D2C0;border-radius:4px;}
+
+  @media (max-width:900px){
+    .grid-2{grid-template-columns:1fr;}
+    .stat-row{grid-template-columns:1fr 1fr;}
+    .sidebar{width:64px;}
+    .brand-name,.brand-sub,.nav-btn span.label{display:none;}
+    .nav-btn{justify-content:center;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">℞</div>
+      <div>
+        <div class="brand-name">Counter</div>
+        <div class="brand-sub">pharmacy MVP</div>
+      </div>
+    </div>
+    <button class="nav-btn active" data-panel="billing"><span class="nav-ico">🧾</span><span class="label">Billing</span></button>
+    <button class="nav-btn" data-panel="inventory"><span class="nav-ico">📦</span><span class="label">Inventory</span></button>
+    <button class="nav-btn" data-panel="reports"><span class="nav-ico">📊</span><span class="label">Reports</span></button>
+    <div class="sidebar-foot">Data is stored locally to your account. This is a demo MVP — not yet GST/DPDP compliant.</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Billing counter</h1>
+        <div class="sub" id="pageSub">Search a medicine, add to bill, collect payment.</div>
+      </div>
+      <div class="today"><b id="todayDate"></b><span id="storeClock"></span></div>
+    </div>
+
+    <!-- BILLING PANEL -->
+    <div class="panel active" id="panel-billing">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Add items</h2>
+          <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search by medicine name or batch no...">
+            <div class="search-results" id="searchResults" style="display:none;"></div>
+          </div>
+          <table>
+            <thead><tr><th>Item</th><th>Batch</th><th class="num">Rate</th><th class="num">Qty</th><th class="num">GST</th><th class="num">Amount</th><th></th></tr></thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+          <div id="cartEmpty" class="empty">Cart is empty. Search above to add medicines.</div>
+        </div>
+        <div class="card">
+          <h2>Bill summary</h2>
+          <div class="field">
+            <label>Customer name (optional)</label>
+            <input type="text" id="custName" placeholder="Walk-in customer">
+          </div>
+          <div class="field">
+            <label>Customer WhatsApp number (optional)</label>
+            <input type="text" id="custPhone" placeholder="10-digit mobile number">
+          </div>
+          <div class="summary-line"><span>Subtotal</span><span id="sumSubtotal">₹0.00</span></div>
+          <div class="summary-line"><span>GST</span><span id="sumGst">₹0.00</span></div>
+          <div class="summary-line total"><span>Total payable</span><span id="sumTotal">₹0.00</span></div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-block" id="completeSaleBtn">Complete sale</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-block" id="clearCartBtn">Clear cart</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="lastReceiptWrap" style="display:none;margin-top:16px;">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Bill generated ✓</h2>
+            <div class="receipt" id="receiptBox"></div>
+          </div>
+          <div class="card">
+            <h2>Share this bill</h2>
+            <p class="muted" style="font-size:12.5px;">Shared as a free WhatsApp message via wa.me — no paid API needed for one-off bills.</p>
+            <div class="btn-row" style="margin-top:0;">
+              <a class="btn btn-accent btn-block" id="whatsappShareBtn" target="_blank" style="text-decoration:none;text-align:center;">Share on WhatsApp</a>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-ghost btn-block" id="newSaleBtn">Start new bill</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVENTORY PANEL -->
+    <div class="panel" id="panel-inventory">
+      <div class="stat-row" id="invStats"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;">Stock <span class="count" id="invCount"></span></h2>
+          <button class="btn btn-primary" id="addProductBtn">+ Add medicine</button>
+        </div>
+        <div class="filter-row">
+          <input type="text" id="invFilter" placeholder="Filter by name or batch...">
+          <select id="invSort">
+            <option value="expiry">Sort: expiry soonest</option>
+            <option value="name">Sort: name A–Z</option>
+            <option value="stock">Sort: stock low–high</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="num">Stock</th><th class="num">MRP</th><th>GST</th><th></th></tr></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+        <div id="invEmpty" class="empty" style="display:none;">No medicines yet. Add your first one to get started.</div>
+      </div>
+    </div>
+
+    <!-- REPORTS PANEL -->
+    <div class="panel" id="panel-reports">
+      <div class="stat-row" id="repStats"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="margin:0;">Sales log</h2>
+          <select id="repFilter" style="width:auto;">
+            <option value="today">Today</option>
+            <option value="all">All time</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>Time</th><th>Bill #</th><th>Customer</th><th class="num">Items</th><th class="num">GST</th><th class="num">Total</th></tr></thead>
+          <tbody id="salesBody"></tbody>
+        </table>
+        <div id="salesEmpty" class="empty" style="display:none;">No sales recorded yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit product modal -->
+<div class="modal-bg" id="productModalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Add medicine</h2>
+    <div class="field"><label>Medicine name *</label><input type="text" id="f_name" placeholder="e.g. Paracetamol 500mg"></div>
+    <div class="field-row">
+      <div class="field"><label>Batch no *</label><input type="text" id="f_batch" placeholder="B2024117"></div>
+      <div class="field"><label>Expiry date *</label><input type="date" id="f_expiry"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>MRP (₹, incl. GST) *</label><input type="number" id="f_mrp" placeholder="45.00" step="0.01"></div>
+      <div class="field"><label>Purchase rate (₹)</label><input type="number" id="f_purchase" placeholder="32.00" step="0.01"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Stock qty *</label><input type="number" id="f_stock" placeholder="100"></div>
+      <div class="field"><label>GST slab</label>
+        <select id="f_gst">
+          <option value="5">5%</option>
+          <option value="12" selected>12%</option>
+          <option value="18">18%</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-block" id="saveProductBtn">Save medicine</button>
+      <button class="btn btn-ghost" id="cancelProductBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY_INV = 'inventory';
+const STORAGE_KEY_SALES = 'sales-log';
+let inventory = [];
+let sales = [];
+let cart = []; // {productId, qty}
+let editingProductId = null;
+let lastSale = null;
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => '₹' + Number(n).toFixed(2);
+const todayISO = () => new Date().toISOString().slice(0,10);
+
+function daysUntil(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((d - now) / 86400000);
+}
+
+function expiryStatus(dateStr){
+  const days = daysUntil(dateStr);
+  if(days < 0) return {cls:'expired', label:'Expired', row:'exp-row-danger'};
+  if(days <= 30) return {cls:'danger', label: days + 'd left', row:'exp-row-danger'};
+  if(days <= 90) return {cls:'warn', label: days + 'd left', row:'exp-row-warn'};
+  return {cls:'safe', label: days + 'd left', row:''};
+}
+
+function showToast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ---------- Storage ----------
+async function loadData(){
+  try{
+    const invRes = await window.storage.get(STORAGE_KEY_INV, false);
+    inventory = invRes ? JSON.parse(invRes.value) : [];
+  }catch(e){ inventory = []; }
+  try{
+    const salesRes = await window.storage.get(STORAGE_KEY_SALES, false);
+    sales = salesRes ? JSON.parse(salesRes.value) : [];
+  }catch(e){ sales = []; }
+  renderAll();
+}
+
+async function saveInventory(){
+  try{ await window.storage.set(STORAGE_KEY_INV, JSON.stringify(inventory), false); }
+  catch(e){ showToast('Could not save inventory'); }
+}
+async function saveSales(){
+  try{ await window.storage.set(STORAGE_KEY_SALES, JSON.stringify(sales), false); }
+  catch(e){ showToast('Could not save sales log'); }
+}
+
+// ---------- Seed sample data on first run ----------
+function seedIfEmpty(){
+  if(inventory.length) return;
+  const d = new Date();
+  const addDays = (n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+  inventory = [
+    {id:'p1', name:'Paracetamol 500mg', batch:'PCM2201', expiry: addDays(400), mrp:22, purchase:15, stock:150, gst:12},
+    {id:'p2', name:'Azithromycin 250mg', batch:'AZI0087', expiry: addDays(25), mrp:95, purchase:70, stock:40, gst:12},
+    {id:'p3', name:'Cetirizine 10mg', batch:'CTZ5541', expiry: addDays(70), mrp:18, purchase:11, stock:200, gst:5},
+    {id:'p4', name:'ORS Sachet', batch:'ORS9012', expiry: addDays(-5), mrp:20, purchase:14, stock:12, gst:5},
+    {id:'p5', name:'Betadine Ointment', batch:'BTD1123', expiry: addDays(500), mrp:65, purchase:48, stock:30, gst:18},
+  ];
+  saveInventory();
+}
+
+// ---------- Nav ----------
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const panel = btn.dataset.panel;
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    $('panel-'+panel).classList.add('active');
+    const titles = {
+      billing:['Billing counter','Search a medicine, add to bill, collect payment.'],
+      inventory:['Inventory','Track stock, batches and expiry at a glance.'],
+      reports:['Reports','Today\\s sales and stock summary.']
+    };
+    $('pageTitle').textContent = titles[panel][0];
+    $('pageSub').textContent = titles[panel][1];
+    if(panel==='inventory') renderInventory();
+    if(panel==='reports') renderReports();
+  });
+});
+
+// ---------- Clock ----------
+function updateClock(){
+  const now = new Date();
+  $('todayDate').textContent = now.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+  $('storeClock').textContent = ' · ' + now.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+}
+updateClock(); setInterval(updateClock, 30000);
+
+// ---------- Billing: search ----------
+$('searchInput').addEventListener('input', (e)=>{
+  const q = e.target.value.trim().toLowerCase();
+  const box = $('searchResults');
+  if(!q){ box.style.display='none'; box.innerHTML=''; return; }
+  const matches = inventory.filter(p => (p.name.toLowerCase().includes(q) || p.batch.toLowerCase().includes(q)) && p.stock > 0 && daysUntil(p.expiry) >= 0).slice(0,8);
+  if(!matches.length){ box.innerHTML = '<div class="search-item"><span class="mt">No matching in-stock medicines found</span></div>'; box.style.display='block'; return; }
+  box.innerHTML = matches.map(p => `
+    <div class="search-item" data-id="${p.id}">
+      <div><div class="nm">${escapeHtml(p.name)}</div><div class="mt">Batch ${escapeHtml(p.batch)} · Stock ${p.stock} · ${fmt(p.mrp)}</div></div>
+      <div class="badge ${expiryStatus(p.expiry).cls}">${expiryStatus(p.expiry).label}</div>
+    </div>`).join('');
+  box.style.display='block';
+  box.querySelectorAll('.search-item').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const id = el.dataset.id;
+      if(id) addToCart(id);
+      box.style.display='none';
+      $('searchInput').value='';
+    });
+  });
+});
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.search-box')) $('searchResults').style.display='none';
+});
+
+function addToCart(productId){
+  const existing = cart.find(c=>c.productId===productId);
+  const product = inventory.find(p=>p.id===productId);
+  if(!product) return;
+  const currentQty = existing ? existing.qty : 0;
+  if(currentQty + 1 > product.stock){ showToast('Not enough stock available'); return; }
+  if(existing) existing.qty += 1;
+  else cart.push({productId, qty:1});
+  renderCart();
+}
+
+function renderCart(){
+  const body = $('cartBody');
+  if(!cart.length){
+    body.innerHTML='';
+    $('cartEmpty').style.display='block';
+    updateSummary();
+    return;
+  }
+  $('cartEmpty').style.display='none';
+  body.innerHTML = cart.map((c,idx)=>{
+    const p = inventory.find(x=>x.id===c.productId);
+    if(!p) return '';
+    const rateExGst = p.mrp / (1 + p.gst/100);
+    const gstAmt = (p.mrp - rateExGst) * c.qty;
+    const amount = p.mrp * c.qty;
+    return `<tr>
+      <td>${escapeHtml(p.name)}</td>
+      <td class="muted">${escapeHtml(p.batch)}</td>
+      <td class="num">${fmt(p.mrp)}</td>
+      <td class="num"><input type="number" min="1" max="${p.stock}" class="qty-input" value="${c.qty}" data-idx="${idx}"></td>
+      <td class="num muted">${fmt(gstAmt)}</td>
+      <td class="num" style="font-weight:600;">${fmt(amount)}</td>
+      <td><button class="rm-btn" data-idx="${idx}" title="Remove">✕</button></td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('.qty-input').forEach(inp=>{
+    inp.addEventListener('change', (e)=>{
+      const idx = Number(e.target.dataset.idx);
+      const p = inventory.find(x=>x.id===cart[idx].productId);
+      let val = Math.max(1, Math.min(p.stock, Number(e.target.value)||1));
+      cart[idx].qty = val;
+      renderCart();
+    });
+  });
+  body.querySelectorAll('.rm-btn').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      cart.splice(Number(e.target.dataset.idx),1);
+      renderCart();
+    });
+  });
+  updateSummary();
+}
+
+function updateSummary(){
+  let subtotal = 0, gstTotal = 0;
+  cart.forEach(c=>{
+    const p = inventory.find(x=>x.id===c.productId);
+    if(!p) return;
+    const rateExGst = p.mrp / (1 + p.gst/100);
+    subtotal += rateExGst * c.qty;
+    gstTotal += (p.mrp - rateExGst) * c.qty;
+  });
+  const total = subtotal + gstTotal;
+  $('sumSubtotal').textContent = fmt(subtotal);
+  $('sumGst').textContent = fmt(gstTotal);
+  $('sumTotal').textContent = fmt(total);
+}
+
+$('clearCartBtn').addEventListener('click', ()=>{
+  cart = [];
+  renderCart();
+});
+
+$('completeSaleBtn').addEventListener('click', async ()=>{
+  if(!cart.length){ showToast('Add at least one item to the bill'); return; }
+  // validate stock again
+  for(const c of cart){
+    const p = inventory.find(x=>x.id===c.productId);
+    if(!p || c.qty > p.stock){ showToast('Stock changed — please review the cart'); renderCart(); return; }
+  }
+  const billNo = 'BILL-' + Date.now().toString().slice(-8);
+  const lineItems = cart.map(c=>{
+    const p = inventory.find(x=>x.id===c.productId);
+    const rateExGst = p.mrp / (1 + p.gst/100);
+    const gstAmt = (p.mrp - rateExGst) * c.qty;
+    return {name:p.name, batch:p.batch, qty:c.qty, mrp:p.mrp, gst:p.gst, gstAmt, amount: p.mrp*c.qty};
+  });
+  const subtotal = lineItems.reduce((s,i)=>s + (i.amount - i.gstAmt), 0);
+  const gstTotal = lineItems.reduce((s,i)=>s + i.gstAmt, 0);
+  const total = subtotal + gstTotal;
+
+  // deduct stock
+  cart.forEach(c=>{
+    const p = inventory.find(x=>x.id===c.productId);
+    p.stock -= c.qty;
+  });
+  await saveInventory();
+
+  const sale = {
+    id: billNo,
+    time: new Date().toISOString(),
+    customer: $('custName').value.trim() || 'Walk-in customer',
+    phone: $('custPhone').value.trim(),
+    items: lineItems,
+    subtotal, gstTotal, total
+  };
+  sales.unshift(sale);
+  await saveSales();
+  lastSale = sale;
+  renderReceipt(sale);
+  cart = [];
+  renderCart();
+  $('custName').value=''; $('custPhone').value='';
+  renderInventory();
+  showToast('Bill ' + billNo + ' saved');
+});
+
+function renderReceipt(sale){
+  const lines = sale.items.map(i => {
+    const nameLine = i.name.length > 22 ? i.name.slice(0,22) : i.name;
+    return `<div class="rline"><span>${escapeHtml(nameLine)} x${i.qty}</span><span>${fmt(i.amount)}</span></div>`;
+  }).join('');
+  $('receiptBox').innerHTML = `
+    <div class="center brandline">COUNTER PHARMACY</div>
+    <div class="center" style="font-size:11px;">${escapeHtml(sale.customer)}</div>
+    <div class="dash"></div>
+    <div class="rline"><span>Bill No</span><span>${sale.id}</span></div>
+    <div class="rline"><span>Date</span><span>${new Date(sale.time).toLocaleString('en-IN')}</span></div>
+    <div class="dash"></div>
+    ${lines}
+    <div class="dash"></div>
+    <div class="rline"><span>Subtotal</span><span>${fmt(sale.subtotal)}</span></div>
+    <div class="rline"><span>GST</span><span>${fmt(sale.gstTotal)}</span></div>
+    <div class="rline tot"><span>TOTAL</span><span>${fmt(sale.total)}</span></div>
+    <div class="dash"></div>
+    <div class="center" style="font-size:10.5px;">Thank you — get well soon!</div>
+  `;
+  $('lastReceiptWrap').style.display='block';
+
+  const msgLines = sale.items.map(i => `${i.name} x${i.qty} - ${fmt(i.amount)}`).join('%0A');
+  const text = `Bill ${sale.id} from Counter Pharmacy%0A${msgLines}%0A%0ATotal: ${fmt(sale.total)}%0AThank you!`;
+  const phone = sale.phone.replace(/\\D/g,'');
+  const waNumber = phone.length === 10 ? '91' + phone : phone;
+  const waUrl = waNumber ? `https://wa.me/${waNumber}?text=${text}` : `https://wa.me/?text=${text}`;
+  $('whatsappShareBtn').href = waUrl;
+}
+
+$('newSaleBtn').addEventListener('click', ()=>{
+  $('lastReceiptWrap').style.display='none';
+});
+
+// ---------- Inventory ----------
+$('addProductBtn').addEventListener('click', ()=> openProductModal());
+$('cancelProductBtn').addEventListener('click', closeProductModal);
+$('productModalBg').addEventListener('click', (e)=>{ if(e.target.id==='productModalBg') closeProductModal(); });
+
+function openProductModal(product){
+  editingProductId = product ? product.id : null;
+  $('modalTitle').textContent = product ? 'Edit medicine' : 'Add medicine';
+  $('f_name').value = product ? product.name : '';
+  $('f_batch').value = product ? product.batch : '';
+  $('f_expiry').value = product ? product.expiry : '';
+  $('f_mrp').value = product ? product.mrp : '';
+  $('f_purchase').value = product ? product.purchase : '';
+  $('f_stock').value = product ? product.stock : '';
+  $('f_gst').value = product ? product.gst : '12';
+  $('productModalBg').classList.add('show');
+}
+function closeProductModal(){ $('productModalBg').classList.remove('show'); }
+
+$('saveProductBtn').addEventListener('click', async ()=>{
+  const name = $('f_name').value.trim();
+  const batch = $('f_batch').value.trim();
+  const expiry = $('f_expiry').value;
+  const mrp = Number($('f_mrp').value);
+  const purchase = Number($('f_purchase').value) || 0;
+  const stock = Number($('f_stock').value);
+  const gst = Number($('f_gst').value);
+  if(!name || !batch || !expiry || !mrp || isNaN(stock)){
+    showToast('Please fill all required fields'); return;
+  }
+  if(editingProductId){
+    const p = inventory.find(x=>x.id===editingProductId);
+    Object.assign(p, {name,batch,expiry,mrp,purchase,stock,gst});
+  } else {
+    inventory.push({id:'p'+Date.now(), name,batch,expiry,mrp,purchase,stock,gst});
+  }
+  await saveInventory();
+  closeProductModal();
+  renderInventory();
+  showToast('Medicine saved');
+});
+
+function deleteProduct(id){
+  inventory = inventory.filter(p=>p.id!==id);
+  saveInventory();
+  renderInventory();
+}
+
+$('invFilter').addEventListener('input', renderInventory);
+$('invSort').addEventListener('change', renderInventory);
+
+function renderInventory(){
+  const q = $('invFilter').value.trim().toLowerCase();
+  let list = inventory.filter(p => p.name.toLowerCase().includes(q) || p.batch.toLowerCase().includes(q));
+  const sortBy = $('invSort').value;
+  if(sortBy==='expiry') list.sort((a,b)=> new Date(a.expiry) - new Date(b.expiry));
+  if(sortBy==='name') list.sort((a,b)=> a.name.localeCompare(b.name));
+  if(sortBy==='stock') list.sort((a,b)=> a.stock - b.stock);
+
+  $('invCount').textContent = `(${inventory.length} SKUs)`;
+  const body = $('invBody');
+  if(!list.length){
+    body.innerHTML='';
+    $('invEmpty').style.display='block';
+  } else {
+    $('invEmpty').style.display='none';
+    body.innerHTML = list.map(p=>{
+      const st = expiryStatus(p.expiry);
+      return `<tr class="${st.row}">
+        <td style="font-weight:600;">${escapeHtml(p.name)}</td>
+        <td class="muted">${escapeHtml(p.batch)}</td>
+        <td>${p.expiry} <span class="badge ${st.cls}" style="margin-left:6px;">${st.label}</span></td>
+        <td class="num">${p.stock}${p.stock<=10?' <span class="badge warn">low</span>':''}</td>
+        <td class="num">${fmt(p.mrp)}</td>
+        <td>${p.gst}%</td>
+        <td style="white-space:nowrap;">
+          <button class="btn-danger-text" data-edit="${p.id}" style="color:var(--primary);">Edit</button>
+          <button class="btn-danger-text" data-del="${p.id}">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+    body.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click', ()=> openProductModal(inventory.find(p=>p.id===b.dataset.edit))));
+    body.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', ()=>{
+      if(confirm('Delete this medicine from inventory?')) deleteProduct(b.dataset.del);
+    }));
+  }
+
+  const totalStockValue = inventory.reduce((s,p)=>s + p.purchase*p.stock, 0);
+  const nearExpiry = inventory.filter(p=> daysUntil(p.expiry) >=0 && daysUntil(p.expiry) <= 30).length;
+  const expired = inventory.filter(p=> daysUntil(p.expiry) < 0).length;
+  const lowStock = inventory.filter(p=> p.stock <= 10).length;
+  $('invStats').innerHTML = `
+    <div class="stat-card"><div class="label">Total SKUs</div><div class="value">${inventory.length}</div></div>
+    <div class="stat-card"><div class="label">Stock value (cost)</div><div class="value">${fmt(totalStockValue)}</div></div>
+    <div class="stat-card"><div class="label">Near expiry (30d)</div><div class="value ${nearExpiry?'accent':''}">${nearExpiry}</div></div>
+    <div class="stat-card"><div class="label">Expired batches</div><div class="value ${expired?'danger':''}">${expired}</div></div>
+  `;
+}
+
+// ---------- Reports ----------
+$('repFilter').addEventListener('change', renderReports);
+
+function renderReports(){
+  const filter = $('repFilter').value;
+  const list = filter==='today' ? sales.filter(s=> s.time.slice(0,10)===todayISO()) : sales;
+  const totalSales = list.reduce((s,x)=>s+x.total,0);
+  const totalGst = list.reduce((s,x)=>s+x.gstTotal,0);
+  const totalStockValue = inventory.reduce((s,p)=>s + p.purchase*p.stock, 0);
+
+  $('repStats').innerHTML = `
+    <div class="stat-card"><div class="label">${filter==='today'?"Today's":'Total'} sales</div><div class="value">${fmt(totalSales)}</div></div>
+    <div class="stat-card"><div class="label">Transactions</div><div class="value">${list.length}</div></div>
+    <div class="stat-card"><div class="label">GST collected</div><div class="value">${fmt(totalGst)}</div></div>
+    <div class="stat-card"><div class="label">Current stock value</div><div class="value">${fmt(totalStockValue)}</div></div>
+  `;
+
+  const body = $('salesBody');
+  if(!list.length){
+    body.innerHTML='';
+    $('salesEmpty').style.display='block';
+  } else {
+    $('salesEmpty').style.display='none';
+    body.innerHTML = list.map(s=>`
+      <tr>
+        <td>${new Date(s.time).toLocaleString('en-IN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'})}</td>
+        <td class="muted">${s.id}</td>
+        <td>${escapeHtml(s.customer)}</td>
+        <td class="num">${s.items.reduce((a,i)=>a+i.qty,0)}</td>
+        <td class="num">${fmt(s.gstTotal)}</td>
+        <td class="num" style="font-weight:600;">${fmt(s.total)}</td>
+      </tr>`).join('');
+  }
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function renderAll(){
+  renderCart();
+  renderInventory();
+  renderReports();
+}
+
+(async function init(){
+  await loadData();
+  seedIfEmpty();
+  renderAll();
+})();
+</script>
+</body>
+</html>
